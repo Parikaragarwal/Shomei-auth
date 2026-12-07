@@ -67,6 +67,7 @@ app.use(apiLimiter);
     app.get("/api/user/sessions", routeHandlers.getUserSessionsHandler);
     app.delete("/api/user/sessions/:clientId", routeHandlers.revokeAppAccessHandler);
     app.get("/api/clients", routeHandlers.getUserClientsHandler);
+    app.patch("/api/clients/:clientId", routeHandlers.updateClientUrlsHandler);
     app.get("/api/clients/:clientId/users", routeHandlers.getClientUsersHandler);
     app.get("/api/clients/:clientId/public", routeHandlers.getPublicClientInfoHandler);
 

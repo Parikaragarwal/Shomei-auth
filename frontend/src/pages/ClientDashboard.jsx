@@ -7,6 +7,11 @@ import axios from 'axios';
 export default function ClientDashboard() {
   const { id } = useParams();
   const [users, setUsers] = useState([]);
+  const [clientName, setClientName] = useState('');
+  const [baseUrl, setBaseUrl] = useState('');
+  const [redirectUri, setRedirectUri] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [saveMessage, setSaveMessage] = useState('');
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -15,10 +20,39 @@ export default function ClientDashboard() {
 
   const fetchClientData = async () => {
     try {
-      const res = await axios.get(`/api/clients/${id}/users`);
-      setUsers(res.data);
+      const [usersRes, clientsRes] = await Promise.all([
+        axios.get(`/api/clients/${id}/users`),
+        axios.get('/api/clients')
+      ]);
+      setUsers(usersRes.data);
+      const currentClient = clientsRes.data.find((c) => c.client_id === id);
+      if (currentClient) {
+        setClientName(currentClient.name || '');
+        setBaseUrl(currentClient.base_url || '');
+        setRedirectUri(currentClient.redirect_uri || '');
+      }
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to load client data.');
+    }
+  };
+
+  const handleUpdateUrls = async (e) => {
+    e.preventDefault();
+    setError('');
+    setSaveMessage('');
+    setSaving(true);
+    try {
+      const res = await axios.patch(`/api/clients/${id}`, {
+        base_url: baseUrl,
+        redirect_uri: redirectUri
+      });
+      setBaseUrl(res.data.base_url);
+      setRedirectUri(res.data.redirect_uri);
+      setSaveMessage('Application URLs updated successfully.');
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to update application URLs.');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -35,10 +69,52 @@ export default function ClientDashboard() {
         </Link>
       </div>
 
-      <h1 className="title" style={{ fontSize: '2.5rem' }}>App Statistics</h1>
+      <h1 className="title" style={{ fontSize: '2.5rem' }}>{clientName ? `${clientName} — Settings & Statistics` : 'App Statistics'}</h1>
       <p className="subtitle" style={{ fontSize: '1.1rem' }}>Client ID: {id}</p>
       
       <SnakeError error={error} />
+
+      {saveMessage && (
+        <div style={{ marginTop: '1rem', padding: '0.85rem 1.25rem', background: 'rgba(132, 204, 22, 0.12)', border: '1px solid rgba(132, 204, 22, 0.4)', borderRadius: '8px', color: 'var(--text-accent)' }}>
+          {saveMessage}
+        </div>
+      )}
+
+      <div style={{ marginTop: '2rem', background: 'rgba(0,0,0,0.2)', padding: '2rem', borderRadius: '12px', border: '1px solid rgba(132, 204, 22, 0.1)' }}>
+        <h2 style={{ color: 'var(--text-primary)', fontSize: '1.5rem', marginBottom: '1rem' }}>Application URLs</h2>
+        <p style={{ color: 'var(--text-secondary)', marginBottom: '1.5rem', fontSize: '0.95rem' }}>
+          Update your application&apos;s base URL and OAuth redirect URI when moving from localhost to production.
+        </p>
+        <form onSubmit={handleUpdateUrls} style={{ display: 'grid', gap: '1.25rem', maxWidth: '600px' }}>
+          <div className="form-group">
+            <label htmlFor="base_url">Base URL</label>
+            <input
+              id="base_url"
+              type="url"
+              value={baseUrl}
+              onChange={(e) => setBaseUrl(e.target.value)}
+              placeholder="https://your-app.com"
+              required
+            />
+          </div>
+          <div className="form-group">
+            <label htmlFor="redirect_uri">Redirect URI (Callback URL)</label>
+            <input
+              id="redirect_uri"
+              type="url"
+              value={redirectUri}
+              onChange={(e) => setRedirectUri(e.target.value)}
+              placeholder="https://your-app.com/auth/callback"
+              required
+            />
+          </div>
+          <div>
+            <button type="submit" className="btn btn-primary" disabled={saving} style={{ width: 'auto', padding: '0.75rem 1.5rem' }}>
+              {saving ? 'Saving...' : 'Save URLs'}
+            </button>
+          </div>
+        </form>
+      </div>
 
       <div style={{ marginTop: '3rem', background: 'rgba(0,0,0,0.2)', padding: '2rem', borderRadius: '12px', border: '1px solid rgba(132, 204, 22, 0.1)' }}>
         <h2 style={{ color: 'var(--text-primary)', fontSize: '1.5rem', marginBottom: '1.5rem' }}>Active Users ({users.length})</h2>

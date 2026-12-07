@@ -140,3 +140,63 @@ export async function getClientActiveUsers(sessionId, targetClientId) {
 
   return activeSessions;
 }
+
+// Update base_url and redirect_uri for a specific client (only for the client owner)
+export async function updateClientUrls(sessionId, targetClientId, base_url, redirect_uri) {
+  if (!sessionId) throw new Error("Unauthorized");
+
+  const user = await db.query.users.findFirst({
+    where: eq(users.session_id, sessionId)
+  });
+
+  if (!user) throw new Error("Invalid session");
+
+  const cleanBaseUrl = typeof base_url === "string" ? base_url.trim() : "";
+  const cleanRedirectUri = typeof redirect_uri === "string" ? redirect_uri.trim() : "";
+
+  if (!cleanBaseUrl || !cleanRedirectUri) {
+    throw new Error("Both base_url and redirect_uri are required");
+  }
+
+  for (const [label, value] of [["base_url", cleanBaseUrl], ["redirect_uri", cleanRedirectUri]]) {
+    let parsed;
+    try {
+      parsed = new URL(value);
+    } catch {
+      throw new Error(`Invalid ${label} URL`);
+    }
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      throw new Error(`${label} must use http or https`);
+    }
+  }
+
+  const client = await db.query.clients.findFirst({
+    where: and(
+      eq(clients.client_id, targetClientId),
+      eq(clients.owner_id, user.id)
+    )
+  });
+
+  if (!client) throw new Error("Unauthorized or Client not found");
+
+  const [updated] = await db.update(clients)
+    .set({
+      base_url: cleanBaseUrl,
+      redirect_uri: cleanRedirectUri
+    })
+    .where(
+      and(
+        eq(clients.client_id, targetClientId),
+        eq(clients.owner_id, user.id)
+      )
+    )
+    .returning({
+      client_id: clients.client_id,
+      name: clients.name,
+      base_url: clients.base_url,
+      redirect_uri: clients.redirect_uri,
+      created_at: clients.created_at
+    });
+
+  return updated;
+}

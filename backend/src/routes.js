@@ -119,6 +119,18 @@ export async function getPublicClientInfoHandler(req, res) {
     }
 }
 
+export async function updateClientUrlsHandler(req, res) {
+    try {
+        const sessionId = req.cookies.session_id;
+        const { clientId } = req.params;
+        const { base_url, redirect_uri } = req.body;
+        const updatedClient = await controllers.updateClientUrls(sessionId, clientId, base_url, redirect_uri);
+        return res.status(200).json(updatedClient);
+    } catch (err) {
+        return handleError(res, err, 400);
+    }
+}
+
 export async function resendOTP(req,res){
     const {email} = req.body;
     try {
