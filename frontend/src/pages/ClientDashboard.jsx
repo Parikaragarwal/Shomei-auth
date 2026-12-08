@@ -86,22 +86,24 @@ export default function ClientDashboard() {
           Update your application&apos;s base URL and OAuth redirect URI when moving from localhost to production.
         </p>
         <form onSubmit={handleUpdateUrls} style={{ display: 'grid', gap: '1.25rem', maxWidth: '600px' }}>
-          <div className="form-group">
-            <label htmlFor="base_url">Base URL</label>
+          <div className="form-group" style={{ marginBottom: 0 }}>
+            <label htmlFor="base_url" className="label">Base URL</label>
             <input
               id="base_url"
               type="url"
+              className="input"
               value={baseUrl}
               onChange={(e) => setBaseUrl(e.target.value)}
               placeholder="https://your-app.com"
               required
             />
           </div>
-          <div className="form-group">
-            <label htmlFor="redirect_uri">Redirect URI (Callback URL)</label>
+          <div className="form-group" style={{ marginBottom: 0 }}>
+            <label htmlFor="redirect_uri" className="label">Redirect URI (Callback URL)</label>
             <input
               id="redirect_uri"
               type="url"
+              className="input"
               value={redirectUri}
               onChange={(e) => setRedirectUri(e.target.value)}
               placeholder="https://your-app.com/auth/callback"
@@ -109,9 +111,16 @@ export default function ClientDashboard() {
             />
           </div>
           <div>
-            <button type="submit" className="btn btn-primary" disabled={saving} style={{ width: 'auto', padding: '0.75rem 1.5rem' }}>
+            <motion.button
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              type="submit"
+              className="btn btn-primary"
+              disabled={saving}
+              style={{ width: 'auto', padding: '0.75rem 1.5rem' }}
+            >
               {saving ? 'Saving...' : 'Save URLs'}
-            </button>
+            </motion.button>
           </div>
         </form>
       </div>
